@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Importer Repos DB Cargo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0f1117;
+    color: #e8e8e8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #E8762A, #D4B800);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  h1 {
+    font-size: clamp(22px, 5vw, 30px);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.02em;
+  }
+
+  h1 span {
+    color: #E8762A;
+  }
+
+  .subtitle {
+    margin-top: 8px;
+    font-size: 14px;
+    color: #666;
+  }
+
+  .card {
+    background: #1a1d27;
+    border: 1px solid #2a2d3a;
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 560px;
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 12px;
+  }
+
+  textarea {
+    width: 100%;
+    height: 200px;
+    background: #0f1117;
+    border: 1px solid #2a2d3a;
+    border-radius: 10px;
+    color: #e8e8e8;
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 14px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea:focus {
+    border-color: #E8762A;
+  }
+
+  textarea::placeholder {
+    color: #444;
+  }
+
+  .legend {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #888;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-r { background: #E8762A; }
+  .dot-jf { background: #D4B800; }
+  .dot-cp { background: #00B386; }
+
+  button {
+    width: 100%;
+    max-width: 560px;
+    padding: 16px;
+    background: #E8762A;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+
+  button:hover { background: #d4691f; }
+  button:active { transform: scale(0.98); }
+  button:disabled { background: #333; color: #555; cursor: not-allowed; }
+
+  #result {
+    display: none;
+    width: 100%;
+    max-width: 560px;
+    margin-top: 16px;
+  }
+
+  .result-card {
+    background: #0d1f17;
+    border: 1px solid #1a3d2a;
+    border-radius: 16px;
+    padding: 20px 24px;
+  }
+
+  .result-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #00B386;
+    margin-bottom: 8px;
+  }
+
+  .result-stats {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+
+  .download-btn {
+    background: #00B386;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 14px;
+    margin-bottom: 0;
+  }
+
+  .download-btn:hover { background: #009970; }
+
+  .error-card {
+    background: #1f0d0d;
+    border: 1px solid #3d1a1a;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 16px;
+    display: none;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .error-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #E85A2A;
+    margin-bottom: 6px;
+  }
+
+  .error-msg {
+    font-size: 13px;
+    color: #888;
+  }
+
+  .instructions {
+    width: 100%;
+    max-width: 560px;
+    margin-top: 24px;
+  }
+
+  .step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #1a1d27;
+    border: 1px solid #2a2d3a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #E8762A;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .step-text {
+    font-size: 13px;
+    color: #777;
+    line-height: 1.5;
+  }
+
+  .step-text strong {
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🚂</div>
+    <span class="logo-text">DB Cargo France</span>
+  </div>
+  <h1>Importer les <span>Repos</span></h1>
+  <p class="subtitle">Génère un fichier .ics à importer dans Google Agenda</p>
+</header>
+
+<div class="card">
+  <div class="card-title">Texte du mail</div>
+  <textarea id="mailText" placeholder="Colle ici le contenu du mail de planning...
+
+Exemple :
+Lundi 6/7/2026                R64
+Mardi 7/7/2026                R65
+Mercredi 8/7/2026            
+..."></textarea>
+  <div class="legend">
+    <div class="legend-item"><div class="dot dot-r"></div> R + chiffre — Repos</div>
+    <div class="legend-item"><div class="dot dot-jf"></div> JF — Jour Férié</div>
+    <div class="legend-item"><div class="dot dot-cp"></div> CP — Congé Payé</div>
+  </div>
+</div>
+
+<button id="generateBtn" onclick="generer()">Générer le fichier .ics</button>
+
+<div id="result">
+  <div class="result-card">
+    <div class="result-title">✅ Fichier prêt !</div>
+    <div class="result-stats" id="resultStats"></div>
+    <button class="download-btn" id="downloadBtn">⬇️ Télécharger le fichier .ics</button>
+  </div>
+</div>
+
+<div class="error-card" id="errorCard">
+  <div class="error-title">⚠️ Aucun événement trouvé</div>
+  <div class="error-msg" id="errorMsg">Vérifie que le texte collé contient bien le planning avec les dates au format jj/mm/aaaa.</div>
+</div>
+
+<div class="instructions">
+  <div class="step">
+    <div class="step-num">1</div>
+    <div class="step-text"><strong>Colle le texte</strong> du mail de planning ci-dessus</div>
+  </div>
+  <div class="step">
+    <div class="step-num">2</div>
+    <div class="step-text"><strong>Génère</strong> le fichier .ics</div>
+  </div>
+  <div class="step">
+    <div class="step-num">3</div>
+    <div class="step-text"><strong>Ouvre le fichier</strong> → Google Agenda l'importe automatiquement. Les doublons sont ignorés par Google Agenda.</div>
+  </div>
+</div>
+
+<script>
+let icsContent = "";
+
+function generer() {
+  const texte = document.getElementById("mailText").value;
+  const lignes = texte.split("\n");
+
+  const jours = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+  const regex = new RegExp(
+    "^(?:" + jours.join("|") + ")\\s+(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})\\s+(R\\d+|JF|CP)\\s*$"
+  );
+
+  const events = [];
+
+  for (let ligne of lignes) {
+    ligne = ligne.trim();
+    const m = ligne.match(regex);
+    if (!m) continue;
+
+    const jour  = m[1].padStart(2, "0");
+    const mois  = m[2].padStart(2, "0");
+    const annee = m[3];
+    const code  = m[4];
+
+    // Couleur selon type (X-APPLE-CALENDAR-COLOR + X-OUTLOOK-COLOR pour compatibilité)
+    let couleur = "#E8762A"; // mandarine par défaut
+    if (code === "JF") couleur = "#D4B800";
+    if (code === "CP") couleur = "#00B386";
+
+    // Vérifier doublon dans cette session
+    const dateKey = `${annee}${mois}${jour}-${code}`;
+    if (events.find(e => e.key === dateKey)) continue;
+
+    events.push({ jour, mois, annee, code, couleur, key: dateKey });
+  }
+
+  document.getElementById("result").style.display = "none";
+  document.getElementById("errorCard").style.display = "none";
+
+  if (events.length === 0) {
+    document.getElementById("errorCard").style.display = "block";
+    return;
+  }
+
+  // Générer le fichier ICS
+  const now = new Date();
+  const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+  let ics = "BEGIN:VCALENDAR\r\n";
+  ics += "VERSION:2.0\r\n";
+  ics += "PRODID:-//DB Cargo Repos//FR\r\n";
+  ics += "CALSCALE:GREGORIAN\r\n";
+  ics += "METHOD:PUBLISH\r\n";
+
+  for (const e of events) {
+    const dateVal = `${e.annee}${e.mois}${e.jour}`;
+    // Pour les événements toute la journée, DTEND = jour suivant
+    const fin = new Date(`${e.annee}-${e.mois}-${e.jour}`);
+    fin.setDate(fin.getDate() + 1);
+    const finStr = fin.toISOString().slice(0,10).replace(/-/g,"");
+
+    ics += "BEGIN:VEVENT\r\n";
+    ics += `DTSTART;VALUE=DATE:${dateVal}\r\n`;
+    ics += `DTEND;VALUE=DATE:${finStr}\r\n`;
+    ics += `DTSTAMP:${stamp}\r\n`;
+    ics += `UID:${dateVal}-${e.code}-dbcargo@repos\r\n`;
+    ics += `SUMMARY:${e.code}\r\n`;
+    ics += `COLOR:${e.couleur}\r\n`;
+    ics += `X-APPLE-CALENDAR-COLOR:${e.couleur}\r\n`;
+    ics += "TRANSP:TRANSPARENT\r\n";
+    ics += "END:VEVENT\r\n";
+  }
+
+  ics += "END:VCALENDAR\r\n";
+  icsContent = ics;
+
+  // Compter par type
+  const nbR  = events.filter(e => e.code.match(/^R\d+$/)).length;
+  const nbJF = events.filter(e => e.code === "JF").length;
+  const nbCP = events.filter(e => e.code === "CP").length;
+
+  let stats = "";
+  if (nbR)  stats += `🟠 ${nbR} repos (R)\n`;
+  if (nbJF) stats += `🟡 ${nbJF} jour(s) férié(s) (JF)\n`;
+  if (nbCP) stats += `🟢 ${nbCP} congé(s) payé(s) (CP)\n`;
+  stats += `\nTotal : ${events.length} événement(s)`;
+
+  document.getElementById("resultStats").innerText = stats;
+  document.getElementById("result").style.display = "block";
+}
+
+document.getElementById("downloadBtn").addEventListener("click", function() {
+  if (!icsContent) return;
+  const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "repos-db-cargo.ics";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
+
+</body>
+</html>
